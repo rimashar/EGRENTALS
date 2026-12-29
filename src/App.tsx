@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, ChevronRight, Clock3, Mail, MapPin, Menu, MessageCircle, Minus, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { ScrollBikeBackground } from '@/components/ScrollBikeBackground';
 import { isLiveDataConfigured, supabase } from '@/lib/supabase';
+import OwnerPanel from './components/OwnerPanel';
 
 type Category = 'bike' | 'scooty';
 type Section = 'home' | 'bikes' | 'scooties' | 'about' | 'contact';
@@ -216,7 +217,7 @@ function enhanceVehicle(vehicle: Omit<Vehicle, 'specs' | 'accent'>): Vehicle {
   };
 }
 
-function App() {
+function CustomerApp() {
   const [activeSection, setActiveSection] = useState<Section>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [vehicles, setVehicles] = useState<Vehicle[]>(demoVehicles);
@@ -477,6 +478,16 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
 
 function DateField({ label, value, min, onChange }: { label: string; value: string; min: string; onChange: (value: string) => void }) {
   return <label className="field-label min-w-0">{label}<span className="relative mt-2 block"><CalendarDays size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-orange" /><input className="field-input pl-11" type="date" min={min} value={value} onChange={(event) => onChange(event.target.value)} /></span></label>;
+}
+
+function App() {
+  const path = window.location.pathname.replace(/\/+$/, '');
+
+  if (path === '/owner') {
+    return <OwnerPanel />;
+  }
+
+  return <CustomerApp />;
 }
 
 export default App;
