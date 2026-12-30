@@ -13,6 +13,37 @@ type Block = { id: string; vehicle_id: string; start_date: string; end_date: str
 
 const blankVehicle = { name: '', category: 'bike' as Category, daily_rate: 500, description: '', image_url: '', active: true };
 const field = 'w-full rounded-lg border border-white/15 bg-[#17221d] px-3 py-3 text-sm text-white outline-none focus:border-orange';
+const PHOTO_WIDTH = 1200;
+const PHOTO_HEIGHT = 900;
+
+async function cropPhoto(file: File) {
+  const sourceUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const nextImage = new Image();
+      nextImage.onload = () => resolve(nextImage);
+      nextImage.onerror = () => reject(new Error('Could not read that photo.'));
+      nextImage.src = sourceUrl;
+    });
+
+    const cropWidth = image.naturalWidth;
+    const cropHeight = image.naturalHeight;
+    const scale = Math.max(PHOTO_WIDTH / cropWidth, PHOTO_HEIGHT / cropHeight);
+    const scaledWidth = cropWidth * scale;
+    const scaledHeight = cropHeight * scale;
+    const canvas = document.createElement('canvas');
+    canvas.width = PHOTO_WIDTH;
+    canvas.height = PHOTO_HEIGHT;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('Photo cropping is not supported by this browser.');
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, PHOTO_WIDTH, PHOTO_HEIGHT);
+    context.drawImage(image, (PHOTO_WIDTH - scaledWidth) / 2, (PHOTO_HEIGHT - scaledHeight) / 2, scaledWidth, scaledHeight);
+    return canvas.toDataURL('image/jpeg', 0.88);
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
 
 export default function OwnerPanel() {
   const [sessionReady, setSessionReady] = useState(false);
@@ -29,6 +60,7 @@ export default function OwnerPanel() {
   const [blocks, setBlocks] = useState<Block[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState(blankVehicle);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [blockVehicle, setBlockVehicle] = useState('');
   const [blockStart, setBlockStart] = useState('');
   const [blockEnd, setBlockEnd] = useState('');
@@ -85,6 +117,20 @@ export default function OwnerPanel() {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) setError(result.error || 'Could not save vehicle.'); else { setEditing(null); await loadData(); }
     setBusy(false);
+  }
+
+  async function uploadPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoBusy(true);
+    setError('');
+    try {
+      const croppedPhoto = await cropPhoto(file);
+      setForm(current => ({ ...current, image_url: croppedPhoto }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not process photo.');
+    } finally {
+      setPhotoBusy(false);
+    }
   }
 
   async function toggleActive(vehicle: Vehicle) {
@@ -161,7 +207,14 @@ export default function OwnerPanel() {
           <label className="block text-xs text-white/60">Vehicle name<input className={field+' mt-1'} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required maxLength={80}/></label>
           <div className="grid grid-cols-2 gap-3"><label className="block text-xs text-white/60">Category<select className={field+' mt-1'} value={form.category} onChange={e=>setForm({...form,category:e.target.value as Category})}><option value="bike">Bike</option><option value="scooty">Scooty</option></select></label><label className="block text-xs text-white/60">Daily rate (₹)<input className={field+' mt-1'} type="number" min="1" step="1" value={form.daily_rate} onChange={e=>setForm({...form,daily_rate:Number(e.target.value)})} required/></label></div>
           <label className="block text-xs text-white/60">Description<textarea className={field+' mt-1'} rows={3} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} required maxLength={500}/></label>
-          <label className="block text-xs text-white/60">Photo URL<input className={field+' mt-1'} type="url" value={form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} placeholder="https://…"/></label>
+          <div>
+            <label className="block text-xs text-white/60">Vehicle photo
+              <input className={field+' mt-1'} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>void uploadPhoto(e.target.files?.[0])} disabled={photoBusy}/>
+            </label>
+            <p className="mt-1 text-xs text-white/50">Required size: {PHOTO_WIDTH} × {PHOTO_HEIGHT} px (4:3). The photo is automatically centre-cropped to this size.</p>
+            {form.image_url && <img src={form.image_url} alt="Vehicle photo preview" className="mt-3 h-40 w-full rounded-lg object-cover"/>}
+          </div>
+          <label className="block text-xs text-white/60">Photo URL (optional)<input className={field+' mt-1'} type="text" value={form.image_url.startsWith('data:') ? 'Uploaded photo selected' : form.image_url} onChange={e=>setForm({...form,image_url:e.target.value})} readOnly={form.image_url.startsWith('data:')} placeholder="https://…"/></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/> Show this vehicle on the website</label>
           <button disabled={busy} className="w-full rounded-lg bg-orange px-4 py-3 font-bold text-[#101713]">{busy?'Saving…':'Save vehicle'}</button>
         </form>
