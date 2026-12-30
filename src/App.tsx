@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Check, ChevronRight, Clock3, Mail, MapPin, Menu, MessageCircle, Minus, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { ScrollBikeBackground } from '@/components/ScrollBikeBackground';
 import { isLiveDataConfigured, supabase } from '@/lib/supabase';
@@ -273,6 +273,10 @@ function CustomerApp() {
   const selectedDays = rentalDays(pickupDate, returnDate);
   const selectedEstimate = selectedVehicle ? selectedDays * selectedVehicle.daily_rate : 0;
   const datesAreValid = Boolean(pickupDate && returnDate && pickupDate >= todayString && returnDate > pickupDate);
+  const selectedVehicleBlockedDates = useMemo(() => {
+    if (!selectedVehicle) return [];
+    return blockedDates.filter((blocked) => blocked.vehicle_id === selectedVehicle.id);
+  }, [blockedDates, selectedVehicle]);
 
   function navigate(section: Section): void {
     setActiveSection(section);
@@ -450,7 +454,7 @@ function CustomerApp() {
           {catalogLoading ? <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-[430px] animate-pulse bg-basalt" />)}</div> : filteredVehicles.length === 0 ? <div className="mt-10 border border-moss p-12 text-center text-linen">No vehicles found in this category.</div> : <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{filteredVehicles.map((vehicle) => <VehicleCard key={vehicle.id} vehicle={vehicle} onOpen={openVehicle} />)}</div>}
         </section>
 
-        {selectedVehicle && <section id="vehicle-detail" className="border-y border-moss bg-basalt scroll-mt-24"><div className="mx-auto max-w-7xl px-4 py-12 sm:px-5 sm:py-16 lg:px-10 lg:py-24"><div className="mb-8 flex items-center justify-between gap-4"><div><p className="eyebrow text-orange">Vehicle details</p><p className="mt-2 text-sm text-linen">Review the ride, then choose your rental period.</p></div><button onClick={() => setSelectedVehicle(null)} className="icon-button shrink-0" aria-label="Close vehicle details"><X size={19} /></button></div><div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16"><div><div className="relative h-[260px] overflow-hidden bg-lichen cut-corner sm:h-[520px]"><VehicleImage vehicle={selectedVehicle} /></div><div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">{['Side profile', 'Controls', 'Ready to ride'].map((label, index) => <div key={label} className="relative h-20 overflow-hidden bg-lichen sm:h-32"><img src={selectedVehicle.image_url ?? ''} alt={`${selectedVehicle.name} ${label}`} className="h-full w-full object-cover opacity-60" style={{ objectPosition: `${index * 35}% center` }} /><span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold uppercase tracking-wider text-sand sm:bottom-2 sm:left-2 sm:text-xs sm:tracking-widest">{label}</span></div>)}</div></div><div><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">{selectedVehicle.category === 'bike' ? 'Motorcycle' : 'Scooty'}</p><h2 className="mt-2 font-display text-4xl uppercase leading-none text-sand sm:mt-3 sm:text-6xl">{selectedVehicle.name}</h2></div><div className="text-right"><p className="text-2xl font-bold text-sand sm:text-3xl">{formatCurrency(selectedVehicle.daily_rate)}</p><p className="text-sm text-linen">per day</p></div></div><p className="mt-6 text-base leading-relaxed text-linen sm:mt-7 sm:text-lg">{selectedVehicle.description}</p><div className="mt-8 grid gap-3 border-y border-moss py-2">{selectedVehicle.specs.map((spec) => <div key={spec} className="flex items-center gap-3 border-b border-moss/70 py-3 text-sm text-sand last:border-0"><Check size={16} className="shrink-0 text-orange" />{spec}</div>)}</div><div className="mt-8"><p className="eyebrow text-orange">Choose your dates</p><div className="mt-4 grid gap-4 sm:grid-cols-2"><DateField label="Pickup" value={pickupDate} min={todayString} onChange={(value) => { setPickupDate(value); setAvailabilityStatus('idle'); }} /><DateField label="Return" value={returnDate} min={pickupDate || todayString} onChange={(value) => { setReturnDate(value); setAvailabilityStatus('idle'); }} /></div><p className="mt-3 text-xs leading-relaxed text-linen">Pickup date is included. Return date is not. A rental from Monday to Wednesday is 2 days.</p></div><div className="mt-7 border border-moss bg-trail p-4 sm:p-5">{availabilityStatus === 'idle' && <p className="flex items-center gap-3 text-sm text-linen"><CalendarDays size={18} className="shrink-0 text-orange" /> Choose valid dates to check availability and estimate your total.</p>}{availabilityStatus === 'checking' && <p className="flex items-center gap-3 text-sm text-linen"><Clock3 size={18} className="shrink-0 animate-pulse text-orange" /> Checking the latest availability…</p>}{availabilityStatus === 'available' && <p className="flex items-center gap-3 text-sm text-green-300"><Check size={18} className="shrink-0" /> Available to book · {selectedDays} {selectedDays === 1 ? 'day' : 'days'} · {formatCurrency(selectedEstimate)} estimated</p>}{availabilityStatus === 'unavailable' && <p className="flex items-center gap-3 text-sm text-orange"><Minus size={18} className="shrink-0" /> This ride is not available for those dates. Try another period.</p>}{availabilityStatus === 'error' && <p className="flex items-center gap-3 text-sm text-orange"><X size={18} className="shrink-0" /> {availabilityError ? 'Unable to verify availability. Please contact us directly.' : 'Please choose a pickup date and a later return date.'}</p>}</div>{availabilityStatus === 'available' && <div className="mt-5 space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="field-label min-w-0">Your name (optional)<input className="field-input mt-2" value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="e.g. Arjun Mehta" maxLength={80} /></label><label className="field-label min-w-0">Optional note<input className="field-input mt-2" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Pickup time or a question" maxLength={160} /></label></div><button className="button-primary w-full justify-center" onClick={() => void openWhatsApp()}>Book now <MessageCircle size={17} /></button><p className="text-center text-xs leading-relaxed text-linen">Opens WhatsApp with your booking details pre-filled. If WhatsApp does not open, call <a href={`tel:${OWNER_PHONE_DISPLAY.replace(/\s/g, '')}`} className="text-orange underline underline-offset-4">{OWNER_PHONE_DISPLAY}</a>.</p></div>}</div></div></div></section>}
+        {selectedVehicle && <section id="vehicle-detail" className="border-y border-moss bg-basalt scroll-mt-24"><div className="mx-auto max-w-7xl px-4 py-12 sm:px-5 sm:py-16 lg:px-10 lg:py-24"><div className="mb-8 flex items-center justify-between gap-4"><div><p className="eyebrow text-orange">Vehicle details</p><p className="mt-2 text-sm text-linen">Review the ride, then choose your rental period.</p></div><button onClick={() => setSelectedVehicle(null)} className="icon-button shrink-0" aria-label="Close vehicle details"><X size={19} /></button></div><div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16"><div><div className="relative h-[260px] overflow-hidden bg-lichen cut-corner sm:h-[520px]"><VehicleImage vehicle={selectedVehicle} /></div><div className="mt-3 grid grid-cols-3 gap-2 sm:mt-4 sm:gap-3">{['Side profile', 'Controls', 'Ready to ride'].map((label, index) => <div key={label} className="relative h-20 overflow-hidden bg-lichen sm:h-32"><img src={selectedVehicle.image_url ?? ''} alt={`${selectedVehicle.name} ${label}`} className="h-full w-full object-cover opacity-60" style={{ objectPosition: `${index * 35}% center` }} /><span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold uppercase tracking-wider text-sand sm:bottom-2 sm:left-2 sm:text-xs sm:tracking-widest">{label}</span></div>)}</div></div><div><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="eyebrow">{selectedVehicle.category === 'bike' ? 'Motorcycle' : 'Scooty'}</p><h2 className="mt-2 font-display text-4xl uppercase leading-none text-sand sm:mt-3 sm:text-6xl">{selectedVehicle.name}</h2></div><div className="text-right"><p className="text-2xl font-bold text-sand sm:text-3xl">{formatCurrency(selectedVehicle.daily_rate)}</p><p className="text-sm text-linen">per day</p></div></div><p className="mt-6 text-base leading-relaxed text-linen sm:mt-7 sm:text-lg">{selectedVehicle.description}</p><div className="mt-8 grid gap-3 border-y border-moss py-2">{selectedVehicle.specs.map((spec) => <div key={spec} className="flex items-center gap-3 border-b border-moss/70 py-3 text-sm text-sand last:border-0"><Check size={16} className="shrink-0 text-orange" />{spec}</div>)}</div><div className="mt-8"><p className="eyebrow text-orange">Choose your dates</p><div className="mt-4 grid gap-4 sm:grid-cols-2"><DateField label="Pickup" value={pickupDate} min={todayString} unavailable={selectedVehicleBlockedDates} onChange={(value) => { setPickupDate(value); setReturnDate(''); setAvailabilityStatus('idle'); }} /><DateField label="Return" value={returnDate} min={pickupDate || todayString} unavailable={selectedVehicleBlockedDates} rangeStart={pickupDate} onChange={(value) => { setReturnDate(value); setAvailabilityStatus('idle'); }} /></div><p className="mt-3 text-xs leading-relaxed text-linen">Pickup date is included. Return date is not. Orange dates are unavailable for this {selectedVehicle.category === 'bike' ? 'bike' : 'scooty'}.</p></div><div className="mt-7 border border-moss bg-trail p-4 sm:p-5">{availabilityStatus === 'idle' && <p className="flex items-center gap-3 text-sm text-linen"><CalendarDays size={18} className="shrink-0 text-orange" /> Choose valid dates to check availability and estimate your total.</p>}{availabilityStatus === 'checking' && <p className="flex items-center gap-3 text-sm text-linen"><Clock3 size={18} className="shrink-0 animate-pulse text-orange" /> Checking the latest availability…</p>}{availabilityStatus === 'available' && <p className="flex items-center gap-3 text-sm text-green-300"><Check size={18} className="shrink-0" /> Available to book · {selectedDays} {selectedDays === 1 ? 'day' : 'days'} · {formatCurrency(selectedEstimate)} estimated</p>}{availabilityStatus === 'unavailable' && <p className="flex items-center gap-3 text-sm text-orange"><Minus size={18} className="shrink-0" /> This ride is not available for those dates. Try another period.</p>}{availabilityStatus === 'error' && <p className="flex items-center gap-3 text-sm text-orange"><X size={18} className="shrink-0" /> {availabilityError ? 'Unable to verify availability. Please contact us directly.' : 'Please choose a pickup date and a later return date.'}</p>}</div>{availabilityStatus === 'available' && <div className="mt-5 space-y-4"><div className="grid gap-4 sm:grid-cols-2"><label className="field-label min-w-0">Your name (optional)<input className="field-input mt-2" value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="e.g. Arjun Mehta" maxLength={80} /></label><label className="field-label min-w-0">Optional note<input className="field-input mt-2" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Pickup time or a question" maxLength={160} /></label></div><button className="button-primary w-full justify-center" onClick={() => void openWhatsApp()}>Book now <MessageCircle size={17} /></button><p className="text-center text-xs leading-relaxed text-linen">Opens WhatsApp with your booking details pre-filled. If WhatsApp does not open, call <a href={`tel:${OWNER_PHONE_DISPLAY.replace(/\s/g, '')}`} className="text-orange underline underline-offset-4">{OWNER_PHONE_DISPLAY}</a>.</p></div>}</div></div></div></section>}
 
         <section id="about" className="border-y border-moss bg-moss/35"><div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 lg:grid-cols-[0.85fr_1.15fr] lg:px-10 lg:py-28"><div><p className="eyebrow text-orange">A better way to get moving</p><h2 className="section-title mt-3">Ride your own route</h2></div><div className="grid gap-8 sm:grid-cols-2"><div><h3 className="font-display text-2xl uppercase text-sand">Pick your ride</h3><p className="mt-3 leading-relaxed text-linen">Browse clear, simple listings and choose the vehicle that matches your plan.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Know the number</h3><p className="mt-3 leading-relaxed text-linen">See the daily rate, number of rental days, and estimated total before you message.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Meet the owner</h3><p className="mt-3 leading-relaxed text-linen">WhatsApp keeps the final conversation direct, human, and easy to confirm.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Bring the basics</h3><p className="mt-3 leading-relaxed text-linen">Bring your valid driving licence and ID. Deposit and exact terms are confirmed with the owner.</p></div></div></div></section>
 
@@ -476,8 +480,87 @@ function FilterButton({ active, onClick, children }: { active: boolean; onClick:
   return <button onClick={onClick} className={`filter-button ${active ? 'filter-button-active' : ''}`}>{children}</button>;
 }
 
-function DateField({ label, value, min, onChange }: { label: string; value: string; min: string; onChange: (value: string) => void }) {
-  return <label className="field-label min-w-0">{label}<span className="relative mt-2 block"><CalendarDays size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-orange" /><input className="field-input pl-11" type="date" min={min} value={value} onChange={(event) => onChange(event.target.value)} /></span></label>;
+type DateFieldProps = {
+  label: string;
+  value: string;
+  min: string;
+  onChange: (value: string) => void;
+  unavailable?: BlockedDate[];
+  rangeStart?: string;
+};
+
+function DateField({ label, value, min, onChange, unavailable = [], rangeStart = '' }: DateFieldProps) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const initialDate = value || min || todayString;
+  const [month, setMonth] = useState(() => new Date(`${initialDate.slice(0, 7)}-01T00:00:00`));
+
+  useEffect(() => {
+    function closePicker(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false);
+    }
+    function closeWithEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false);
+    }
+    document.addEventListener('mousedown', closePicker);
+    document.addEventListener('keydown', closeWithEscape);
+    return () => {
+      document.removeEventListener('mousedown', closePicker);
+      document.removeEventListener('keydown', closeWithEscape);
+    };
+  }, []);
+
+  const firstGridDate = new Date(month.getFullYear(), month.getMonth(), 1);
+  firstGridDate.setDate(1 - firstGridDate.getDay());
+  const dates = Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(firstGridDate);
+    date.setDate(firstGridDate.getDate() + index);
+    return date;
+  });
+
+  function isUnavailable(dateString: string): boolean {
+    if (rangeStart && dateString <= rangeStart) return true;
+    if (unavailable.some((period) => dateString >= period.start_date && dateString < period.end_date)) return true;
+    if (rangeStart) {
+      return unavailable.some((period) => period.start_date < dateString && period.end_date > rangeStart);
+    }
+    return false;
+  }
+
+  function dateString(date: Date): string {
+    const year = date.getFullYear();
+    const monthNumber = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${monthNumber}-${day}`;
+  }
+
+  function moveMonth(offset: number) {
+    setMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1));
+  }
+
+  return <div ref={containerRef} className="field-label relative min-w-0">{label}
+    <button type="button" className="field-input mt-2 flex w-full items-center gap-3 text-left" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label={`Choose ${label.toLowerCase()} date`}>
+      <CalendarDays size={17} className="shrink-0 text-orange"/><span className={value ? '' : 'text-linen/60'}>{value ? formatDate(value) : 'Select date'}</span>
+    </button>
+    {open && <div className="absolute z-50 mt-2 w-full min-w-[280px] rounded-lg border border-moss bg-basalt p-3 shadow-xl">
+      <div className="mb-3 flex items-center justify-between">
+        <button type="button" onClick={() => moveMonth(-1)} className="rounded p-2 hover:bg-moss" aria-label="Previous month">‹</button>
+        <strong className="text-sm text-sand">{month.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</strong>
+        <button type="button" onClick={() => moveMonth(1)} className="rounded p-2 hover:bg-moss" aria-label="Next month">›</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-linen/60">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => <span key={day} className="py-1">{day}</span>)}</div>
+      <div className="grid grid-cols-7 gap-1">
+        {dates.map((date) => {
+          const dateValue = dateString(date);
+          const outsideMonth = date.getMonth() !== month.getMonth();
+          const unavailableDate = dateValue < min || isUnavailable(dateValue);
+          const selected = dateValue === value;
+          return <button key={dateValue} type="button" disabled={unavailableDate} onClick={() => { onChange(dateValue); setOpen(false); }} className={`aspect-square rounded text-xs ${outsideMonth ? 'text-linen/25' : 'text-sand'} ${selected ? 'bg-orange font-bold text-basalt' : ''} ${unavailableDate ? 'cursor-not-allowed bg-orange/20 text-orange line-through opacity-70' : 'hover:bg-moss'} disabled:hover:bg-orange/20`} title={unavailableDate ? 'Unavailable' : formatDate(dateValue)}>{date.getDate()}</button>;
+        })}
+      </div>
+      <p className="mt-3 flex items-center gap-2 text-[11px] text-linen/70"><span className="h-3 w-3 rounded bg-orange/40"/> Unavailable for this vehicle</p>
+    </div>}
+  </div>;
 }
 
 function App() {
