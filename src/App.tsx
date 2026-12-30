@@ -29,8 +29,8 @@ type Period = {
 type Booking = Period & { status: string };
 type BlockedDate = Omit<Period, 'pickup_date' | 'return_date'> & { start_date: string; end_date: string };
 
-const OWNER_WHATSAPP = import.meta.env.VITE_OWNER_WHATSAPP ?? '916002303490';
-const OWNER_PHONE_DISPLAY = import.meta.env.VITE_OWNER_PHONE_DISPLAY ?? '+91 83999 94183';
+const OWNER_WHATSAPP = import.meta.env.VITE_OWNER_WHATSAPP ?? '919181580710';
+const OWNER_PHONE_DISPLAY = import.meta.env.VITE_OWNER_PHONE_DISPLAY ??'+91 91815 80710';
 const SERVICE_AREA = import.meta.env.VITE_SERVICE_AREA ?? 'Hockey Stadium Road, Bhetapara, Guwahati';
 const today = new Date();
 const todayString = today.toISOString().slice(0, 10);
@@ -458,7 +458,33 @@ function CustomerApp() {
 
         <section id="about" className="border-y border-moss bg-moss/35"><div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 lg:grid-cols-[0.85fr_1.15fr] lg:px-10 lg:py-28"><div><p className="eyebrow text-orange">A better way to get moving</p><h2 className="section-title mt-3">Ride your own route</h2></div><div className="grid gap-8 sm:grid-cols-2"><div><h3 className="font-display text-2xl uppercase text-sand">Pick your ride</h3><p className="mt-3 leading-relaxed text-linen">Browse clear, simple listings and choose the vehicle that matches your plan.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Know the number</h3><p className="mt-3 leading-relaxed text-linen">See the daily rate, number of rental days, and estimated total before you message.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Meet the owner</h3><p className="mt-3 leading-relaxed text-linen">WhatsApp keeps the final conversation direct, human, and easy to confirm.</p></div><div><h3 className="font-display text-2xl uppercase text-sand">Bring the basics</h3><p className="mt-3 leading-relaxed text-linen">Bring your valid driving licence and ID. Deposit and exact terms are confirmed with the owner.</p></div></div></div></section>
 
-        <section id="contact" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-5 sm:py-20 lg:px-10 lg:py-28"><div className="grid gap-10 lg:grid-cols-[1fr_0.8fr]"><div><p className="eyebrow">Need a hand?</p><h2 className="section-title mt-3">Talk to the owner</h2><p className="mt-5 max-w-xl text-base leading-relaxed text-linen sm:text-lg">Have a question about a ride, pickup time, or rental terms? Send a message before you choose dates.</p><div className="mt-8 flex flex-col gap-3 sm:mt-10 sm:flex-row sm:flex-wrap sm:gap-4"><a className="button-primary w-full justify-center sm:w-auto" href={`https://wa.me/${OWNER_WHATSAPP}`} target="_blank" rel="noreferrer">Open WhatsApp <MessageCircle size={17} /></a><a className="button-secondary w-full justify-center sm:w-auto" href={`tel:${OWNER_PHONE_DISPLAY.replace(/\s/g, '')}`}>Call {OWNER_PHONE_DISPLAY} <ArrowRight size={17} /></a></div></div><div className="border border-moss bg-basalt p-6 sm:p-7"><div className="flex gap-4"><MapPin className="mt-1 shrink-0 text-orange" size={20} /><div><p className="font-display text-2xl uppercase text-sand">Pickup point</p><p className="mt-2 leading-relaxed text-linen">{SERVICE_AREA}</p></div></div><div className="mt-7 flex gap-4 border-t border-moss pt-6"><Mail className="mt-1 shrink-0 text-orange" size={20} /><div><p className="font-display text-2xl uppercase text-sand">Availability</p><p className="mt-2 leading-relaxed text-linen">Live dates are checked before every enquiry. Owner confirmation is always required.</p></div></div></div></div></section>
+        <section id="contact" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-16 sm:px-5 sm:py-20 lg:px-10 lg:py-28">
+          <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
+            <div>
+              <p className="eyebrow">Need a hand?</p>
+              <h2 className="section-title mt-3">Talk to the owner</h2>
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-linen sm:text-lg">Have a question about a ride, pickup time, or rental terms? Send a message before you choose dates.</p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4">
+                <a className="button-primary w-full justify-center sm:w-auto" href={`https://wa.me/${OWNER_WHATSAPP}`} target="_blank" rel="noreferrer">Open WhatsApp <MessageCircle size={17} /></a>
+                <a className="button-secondary w-full justify-center sm:w-auto" href={`tel:${OWNER_PHONE_DISPLAY.replace(/\s/g, '')}`}>Call {OWNER_PHONE_DISPLAY} <ArrowRight size={17} /></a>
+              </div>
+              <div className="mt-10 flex gap-4 border-t border-moss pt-6">
+                <Mail className="mt-1 shrink-0 text-orange" size={20} />
+                <div><p className="font-display text-2xl uppercase text-sand">Availability</p><p className="mt-2 max-w-lg leading-relaxed text-linen">Live dates are checked before every enquiry. Owner confirmation is always required.</p></div>
+              </div>
+            </div>
+            <div className="border border-moss bg-basalt p-5 sm:p-6">
+              <div className="flex gap-4">
+                <MapPin className="mt-1 shrink-0 text-orange" size={20} />
+                <div><p className="font-display text-2xl uppercase text-sand">Pickup point</p><p className="mt-2 leading-relaxed text-linen">{SERVICE_AREA}</p></div>
+              </div>
+              <div className="mt-5 overflow-hidden border border-moss">
+                <iframe title="EG Rentals pickup location" src="https://maps.google.com/maps?q=AR%20BIKE%20RENTAL%20scooter%20rental%20Guwahati%20Bhetapara%20Ghoramara%20Road%20Sijubari%20Hatigaon%20Guwahati%20Assam%20781038&t=&z=15&ie=UTF8&iwloc=&output=embed" width="100%" height="320" loading="lazy" referrerPolicy="no-referrer-when-downgrade" allowFullScreen className="block" />
+              </div>
+              <a href="https://maps.app.goo.gl/M3YHsWwDyrnPqzvE7?g_st=aw" target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-orange hover:underline">Open in Google Maps <ArrowRight size={15} /></a>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="relative z-10 border-t border-moss bg-basalt"><div className="trail-stripe" /><div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-sm text-linen sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:px-10"><div className="flex items-center gap-4"><img src="/logo.png" alt="EG Bike Rental Logo" className="h-14 w-14 shrink-0 rounded-full object-cover ring-1 ring-sand/25" /><div><p className="font-display text-2xl uppercase text-sand">EG BIKE RENTAL</p><p className="mt-1">Ride light. Go further.</p></div></div><div className="flex flex-col gap-2 text-left sm:items-end"><p>{SERVICE_AREA}</p><p className="text-xs text-linen/70">{dataMode === 'demo' ? 'Demo availability mode · replace sample data before launch' : 'Live availability data connected'}</p></div></div></footer>
